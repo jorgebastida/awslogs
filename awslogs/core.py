@@ -228,7 +228,7 @@ class AWSLogs(object):
 
     def list_streams(self):
         """Lists available CloudWatch logs streams in ``log_group_name``."""
-        for stream in self.get_streams():
+        for stream in self.get_streams(apply_time_filter=False):
             print(stream)
 
     def get_groups(self):
@@ -241,7 +241,7 @@ class AWSLogs(object):
             for group in page.get("logGroups", []):
                 yield group["logGroupName"]
 
-    def get_streams(self, log_group_name=None):
+    def get_streams(self, log_group_name=None, apply_time_filter=True):
         """Returns available CloudWatch logs streams in ``log_group_name``."""
         kwargs = {"logGroupName": log_group_name or self.log_group_name}
         window_start = self.start or 0
@@ -250,7 +250,9 @@ class AWSLogs(object):
         paginator = self.client.get_paginator("describe_log_streams")
         for page in paginator.paginate(**kwargs):
             for stream in page.get("logStreams", []):
-                if "firstEventTimestamp" not in stream:
+                if not apply_time_filter:
+                    yield stream["logStreamName"]
+                elif "firstEventTimestamp" not in stream:
                     # This is a specified log stream rather than
                     # a filter on the whole log group, so there's
                     # no firstEventTimestamp.
