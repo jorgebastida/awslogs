@@ -85,6 +85,7 @@ class AWSLogs(object):
         if self.query is not None:
             self.query_expression = jmespath.compile(self.query)
         self.log_group_prefix = kwargs.get("log_group_prefix")
+        self.no_time_filter = kwargs.get("no_time_filter")
         self.client = boto3_client(
             self.aws_profile,
             self.aws_access_key_id,
@@ -98,7 +99,7 @@ class AWSLogs(object):
         """Returns streams in ``group`` matching ``pattern``."""
         pattern = ".*" if pattern == self.ALL_WILDCARD else pattern
         reg = re.compile("^{0}".format(pattern))
-        for stream in self.get_streams(group):
+        for stream in self.get_streams(group, apply_time_filter=not self.no_time_filter):
             if re.match(reg, stream):
                 yield stream
 
@@ -228,7 +229,7 @@ class AWSLogs(object):
 
     def list_streams(self):
         """Lists available CloudWatch logs streams in ``log_group_name``."""
-        for stream in self.get_streams():
+        for stream in self.get_streams(apply_time_filter=not self.no_time_filter):
             print(stream)
 
     def get_groups(self):
@@ -241,7 +242,7 @@ class AWSLogs(object):
             for group in page.get("logGroups", []):
                 yield group["logGroupName"]
 
-    def get_streams(self, log_group_name=None):
+    def get_streams(self, log_group_name=None, apply_time_filter=True):
         """Returns available CloudWatch logs streams in ``log_group_name``."""
         kwargs = {"logGroupName": log_group_name or self.log_group_name}
         window_start = self.start or 0
@@ -250,7 +251,9 @@ class AWSLogs(object):
         paginator = self.client.get_paginator("describe_log_streams")
         for page in paginator.paginate(**kwargs):
             for stream in page.get("logStreams", []):
-                if "firstEventTimestamp" not in stream:
+                if not apply_time_filter:
+                    yield stream["logStreamName"]
+                elif "firstEventTimestamp" not in stream:
                     # This is a specified log stream rather than
                     # a filter on the whole log group, so there's
                     # no firstEventTimestamp.
