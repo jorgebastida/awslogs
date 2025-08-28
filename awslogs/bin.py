@@ -177,6 +177,13 @@ def main(argv=None):
         dest="query",
         help="JMESPath query to use in filtering the response data",
     )
+    
+    get_parser.add_argument(
+        "--no-time-filter",
+        action="store_true",
+        dest="no_time_filter",
+        help="Show all streams regardless of last activity time"
+    )
 
     # groups
     groups_parser = subparsers.add_parser("groups", description="List groups")
@@ -198,6 +205,13 @@ def main(argv=None):
     add_date_range_arguments(streams_parser, default_start="1h")
 
     streams_parser.add_argument("log_group_name", type=str, help="log group name")
+    
+    streams_parser.add_argument(
+        "--no-time-filter",
+        action="store_true",
+        dest="no_time_filter",
+        help="Show all streams regardless of last activity time"
+    )
 
     # Parse input
     options, _ = parser.parse_known_args(argv)

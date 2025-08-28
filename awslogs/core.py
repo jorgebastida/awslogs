@@ -85,6 +85,7 @@ class AWSLogs(object):
         if self.query is not None:
             self.query_expression = jmespath.compile(self.query)
         self.log_group_prefix = kwargs.get("log_group_prefix")
+        self.no_time_filter = kwargs.get("no_time_filter")
         self.client = boto3_client(
             self.aws_profile,
             self.aws_access_key_id,
@@ -98,7 +99,7 @@ class AWSLogs(object):
         """Returns streams in ``group`` matching ``pattern``."""
         pattern = ".*" if pattern == self.ALL_WILDCARD else pattern
         reg = re.compile("^{0}".format(pattern))
-        for stream in self.get_streams(group):
+        for stream in self.get_streams(group, apply_time_filter=not self.no_time_filter):
             if re.match(reg, stream):
                 yield stream
 
@@ -228,7 +229,7 @@ class AWSLogs(object):
 
     def list_streams(self):
         """Lists available CloudWatch logs streams in ``log_group_name``."""
-        for stream in self.get_streams(apply_time_filter=False):
+        for stream in self.get_streams(apply_time_filter=not self.no_time_filter):
             print(stream)
 
     def get_groups(self):
