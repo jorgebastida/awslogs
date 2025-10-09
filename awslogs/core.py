@@ -102,13 +102,24 @@ class AWSLogs(object):
             if re.match(reg, stream):
                 yield stream
 
+    def _get_streams_list(self, group, stream_or_pattern):
+        """Returns streams in ``group`` matching ``pattern``."""
+        regex_special_characters = set(".^$*+?{}[]|()\\")
+        if any(char in regex_special_characters for char in stream_or_pattern):
+            streams = list(
+                self._get_streams_from_pattern(
+                    group, stream_or_pattern
+                )
+            )
+        else:
+            streams = [stream_or_pattern]
+        return streams
+
     def list_logs(self):
         streams = []
         if self.log_stream_name != self.ALL_WILDCARD:
-            streams = list(
-                self._get_streams_from_pattern(
-                    self.log_group_name, self.log_stream_name
-                )
+            streams = self._get_streams_list(
+                self.log_group_name, self.log_stream_name
             )
             if len(streams) > self.FILTER_LOG_EVENTS_STREAMS_LIMIT:
                 raise exceptions.TooManyStreamsFilteredError(
