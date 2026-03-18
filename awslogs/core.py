@@ -197,7 +197,7 @@ class AWSLogs(object):
                     output.append(self.color(milis2iso(event["ingestionTime"]), "blue"))
 
                 message = event["message"]
-                if self.query is not None and message[0] == "{":
+                if self.query is not None and message and message[0] == "{":
                     parsed = json.loads(event["message"])
                     message = self.query_expression.search(parsed)
                     if not isinstance(message, str):
@@ -293,7 +293,7 @@ class AWSLogs(object):
                 raise exceptions.UnknownDateError(datetime_text)
 
         if date.tzinfo:
-            if date.utcoffset != 0:
+            if date.utcoffset() != timedelta(0):
                 date = date.astimezone(tzutc())
             date = date.replace(tzinfo=None)
 

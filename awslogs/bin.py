@@ -241,7 +241,7 @@ def main(argv=None):
                 f"boto3 version: {boto3.__version__}",
                 f"Platform:      {platform.platform()}",
                 f"Args:          {sys.argv}",
-                "Config: {options}",
+                f"Config: {options}",
                 "",
                 traceback.format_exc(),
             )
